@@ -431,6 +431,10 @@ textarea::placeholder {
     margin-bottom: 18px;
 }
 
+#recordResults {
+    margin-top: 16px;
+}
+
 .list-card,
 .feed-card,
 .person-card {

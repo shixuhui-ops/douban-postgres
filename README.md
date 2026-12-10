@@ -82,13 +82,16 @@ psql -U douban_app -d douban_system -f .\sql\schema.sql
 
 
 
-已有数据库执行迁移：
+旧版本数据库仅执行尚未应用的迁移。全新执行 `schema.sql` 后不要再执行历史迁移；迁移 001 用于尚无来源短评字段的旧表，迁移 002 用于修正已存在来源字段的表：
 
 
 
 ```powershell
 
 psql -U douban_app -d douban_system -f .\sql\migrations\001_source_reviews.sql
+
+# 仅在尚未修正来源短评约束的已有数据库上执行：
+psql -U douban_app -d douban_system -f .\sql\migrations\002_require_source_key.sql
 
 ```
 
@@ -207,6 +210,8 @@ New-Item -ItemType Directory -Force -Path .\data\raw\html | Out-Null
 
 当前示例数据包括 5 部作品、7 个标签、12 条作品标签关系、5 条作品署名和 15 条来源短评。
 
+5 部作品均包含简介；简介解析直接匹配 `property="v:summary"`，兼容当前保存页面的容器结构。
+
 ## 7. 启动后端
 
 
@@ -273,6 +278,10 @@ $env:PYTHONPATH = (Resolve-Path .\backend).Path
 
 - `GET /api/v1/me/statuses`
 
+- `GET /api/v1/me/ratings`
+
+- `GET /api/v1/me/reviews`
+
 - `PUT /api/v1/works/{work_id}/rating`
 
 - `DELETE /api/v1/works/{work_id}/rating`
@@ -282,6 +291,8 @@ $env:PYTHONPATH = (Resolve-Path .\backend).Path
 - `PATCH /api/v1/reviews/{review_id}`
 
 - `DELETE /api/v1/reviews/{review_id}`
+
+网页“我的记录”可分页查看个人状态、评分和短评，并修改或删除这些记录；创建的片单与条目见“我的书单”。评分列表按更新时间排序，短评列表按创建时间排序，两者均支持 `limit`（1–100）、`offset`（非负）。查询身份取自 JWT。
 
 
 
@@ -329,7 +340,7 @@ $env:PYTHONPATH = (Resolve-Path .\backend).Path
 
 
 
-除作品查询和健康检查外，接口使用 Bearer JWT 认证：
+注册、登录、作品查询、健康检查及 `GET /api/v1/users/{user_id}/lists` 无需登录；个人记录和需要操作权限的接口使用 Bearer JWT 认证：
 
 
 
@@ -375,6 +386,30 @@ Authorization: Bearer <access_token>
 
 测试文档列出了已执行项目及其实际结果；边界测试部分仅包含已记录输出的验证。
 
+### 本次补充验收
+
+配置 `.env` 并确保 PostgreSQL 可连接后，在项目根目录运行：
+
+```powershell
+$env:DEBUG = 'false'
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider .\tests\test_personal_records.py
+node .\tests\frontend-regression.cjs
+```
+
+第一条命令执行 32 项 PostgreSQL/API 测试。数据库账户须能创建 schema；测试在随机命名的独立 schema 中执行并自动回滚，不保留测试业务数据。第二条命令需要 Node.js，使用模拟 DOM 验证前端事件、个人记录管理和登录退出行为，不等同于真实浏览器验收。
+
+需求核查：`docs/requirements-checklist.md`。
+
+### 更新最终 PDF
+
+本机已安装 Pandoc 和 Microsoft Edge 时可运行：
+
+```powershell
+& .\.venv\Scripts\python.exe .\scripts\build_report.py
+```
+
+脚本使用本地 Markdown 和打印样式生成同名 PDF，网页程序本身不依赖这两个报告工具。
+
 
 
 ## 11. 注意事项
@@ -388,3 +423,5 @@ Authorization: Bearer <access_token>
 - PowerShell 默认显示中文响应时可能出现乱码，应以 UTF-8 原始响应或浏览器显示为准。
 
 - 豆瓣安全验证可能阻止自动采集，可使用浏览器保存详情页后再解析。
+
+- 若环境变量 `DEBUG` 已被其他程序设为 `release` 等非布尔值，会覆盖 `.env`；启动前用 `$env:DEBUG = 'false'` 临时设置有效值即可。

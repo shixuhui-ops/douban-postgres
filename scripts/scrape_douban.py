@@ -52,7 +52,7 @@ def scrape_subject(client: httpx.Client, subject_id: str) -> dict:
 
     summary = first_text(
         soup,
-        '#link-report span[property="v:summary"]',
+        '[property="v:summary"]',
     )
 
     rating_text = first_text(soup, 'strong[property="v:average"]')

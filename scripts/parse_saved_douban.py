@@ -41,7 +41,7 @@ def parse_page(path: Path) -> dict:
     date_match = re.search(r"\d{4}-\d{2}-\d{2}", release_text)
     year_match = re.search(r"\d{4}", year_text)
 
-    summary = text_for(soup, '#link-report span[property="v:summary"]')
+    summary = text_for(soup, '[property="v:summary"]')
     rating_text = text_for(soup, 'strong[property="v:average"]')
     votes_text = text_for(soup, 'span[property="v:votes"]')
 

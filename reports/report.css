@@ -1,0 +1,11 @@
+@page { size: A4; margin: 18mm 17mm; }
+body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; color: #202020; font-size: 10pt; line-height: 1.65; }
+h1 { font-size: 18pt; line-height: 1.4; }
+h2 { font-size: 13pt; margin-top: 1.3em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+h1, h2, h3 { break-after: avoid; }
+p, li { orphans: 2; widows: 2; }
+a { color: #225e49; overflow-wrap: anywhere; }
+code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: .9em; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; background: #f6f6f6; padding: 9px; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+th, td { border: 1px solid #ccc; padding: 5px; text-align: left; }

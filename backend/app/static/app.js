@@ -13,6 +13,9 @@ const state = {
     totalOnPage: 0,
     currentWorkId: null,
     lists: [],
+    recordsOffset: 0,
+    recordsCount: 0,
+    recordsRequest: 0,
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -111,8 +114,18 @@ function updateAuthView() {
         loggedIn || $("#authMode").value !== "register",
     );
     $("#authForm button[type='submit']").classList.toggle("hidden", loggedIn);
+    $("#recordType").disabled = !loggedIn;
+    $("#refreshRecords").disabled = !loggedIn;
 
     if (!loggedIn) {
+        state.recordsRequest += 1;
+        state.recordsOffset = 0;
+        state.recordsCount = 0;
+        $("#recordResults").innerHTML =
+            '<p class="muted">登录后查看自己的状态、评分和短评。</p>';
+        $("#previousRecordPage").disabled = true;
+        $("#nextRecordPage").disabled = true;
+        $("#recordPageLabel").textContent = "第 1 页";
         $("#listResults").innerHTML =
             '<p class="muted">登录后查看和创建自己的书单。</p>';
         $("#followingResults").innerHTML =
@@ -387,6 +400,7 @@ function bindDetailForms(workId) {
             showNotice("评分已保存。");
             await openWork(workId);
             await loadWorks();
+            await loadRecords();
         } catch (error) {
             showNotice(error.message, true);
         }
@@ -402,6 +416,7 @@ function bindDetailForms(workId) {
                 body: JSON.stringify({ status }),
             });
             showNotice("观看 / 阅读状态已保存。");
+            await loadRecords();
         } catch (error) {
             showNotice(error.message, true);
         }
@@ -418,6 +433,7 @@ function bindDetailForms(workId) {
             });
             showNotice("评论已发布。");
             await openWork(workId);
+            await loadRecords();
         } catch (error) {
             showNotice(error.message, true);
         }
@@ -449,27 +465,166 @@ function bindDetailForms(workId) {
             showNotice(error.message, true);
         }
     });
-
-    $("#detailContent").addEventListener("click", async (event) => {
-        const button = event.target.closest(".like-button");
-        if (!button) return;
-        if (!requireLogin()) return;
-
-        const reviewId = Number(button.dataset.reviewId);
-        const wasLiked = button.dataset.liked === "true";
-        try {
-            const result = await api(`/reviews/${reviewId}/like`, {
-                method: wasLiked ? "DELETE" : "POST",
-            });
-            button.dataset.liked = String(result.liked);
-            button.textContent = result.liked ? "取消点赞" : "点赞";
-            const count = button.parentElement.querySelector(".muted");
-            count.textContent = `点赞 ${result.like_count}`;
-        } catch (error) {
-            showNotice(error.message, true);
-        }
-    });
 }
+
+$("#detailContent").addEventListener("click", async (event) => {
+    const button = event.target.closest(".like-button");
+    if (!button || button.disabled) return;
+    if (!requireLogin()) return;
+
+    const reviewId = Number(button.dataset.reviewId);
+    const wasLiked = button.dataset.liked === "true";
+    button.disabled = true;
+    try {
+        const result = await api(`/reviews/${reviewId}/like`, {
+            method: wasLiked ? "DELETE" : "POST",
+        });
+        button.dataset.liked = String(result.liked);
+        button.textContent = result.liked ? "取消点赞" : "点赞";
+        const count = button.parentElement.querySelector(".muted");
+        count.textContent = `点赞 ${result.like_count}`;
+    } catch (error) {
+        showNotice(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+async function loadRecords() {
+    if (!state.token) return;
+    const token = state.token;
+    const requestId = ++state.recordsRequest;
+    const type = $("#recordType").value;
+    const container = $("#recordResults");
+    container.innerHTML = '<p class="muted">正在加载个人记录…</p>';
+    $("#previousRecordPage").disabled = true;
+    $("#nextRecordPage").disabled = true;
+    try {
+        const records = await api(`/me/${type}?limit=${PAGE_SIZE}&offset=${state.recordsOffset}`);
+        if (token !== state.token || requestId !== state.recordsRequest) return;
+        if (!records.length && state.recordsOffset > 0) {
+            state.recordsOffset = Math.max(0, state.recordsOffset - PAGE_SIZE);
+            await loadRecords();
+            return;
+        }
+        state.recordsCount = records.length;
+        $("#recordPageLabel").textContent = `第 ${Math.floor(state.recordsOffset / PAGE_SIZE) + 1} 页`;
+        $("#previousRecordPage").disabled = state.recordsOffset === 0;
+        $("#nextRecordPage").disabled = records.length < PAGE_SIZE;
+        const statusLabels = {
+            wish: "想看 / 想读", in_progress: "正在看 / 正在读",
+            done: "已看 / 已读", dropped: "暂时搁置",
+        };
+        container.innerHTML = records.length ? records.map((record) => {
+            const editor = type === "reviews"
+                ? `<label><span>短评内容</span><textarea name="content" maxlength="1000" required>${escapeHtml(record.content)}</textarea></label>`
+                : type === "ratings"
+                    ? `<label><span>我的评分</span><select name="score">${[1, 2, 3, 4, 5].map((score) =>
+                        `<option value="${score}" ${record.score === score ? "selected" : ""}>${score} 星</option>`
+                    ).join("")}</select></label>`
+                    : `<label><span>观看 / 阅读状态</span><select name="status">${Object.entries(statusLabels).map(([status, label]) =>
+                        `<option value="${status}" ${record.status === status ? "selected" : ""}>${label}</option>`
+                    ).join("")}</select></label>`;
+            return `
+                <article class="list-card">
+                    <h3>${escapeHtml(record.title)} · ${kindLabel(record.kind)}</h3>
+                    <p>更新于 ${escapeHtml(new Date(record.updated_at).toLocaleString())}</p>
+                    <form class="record-form stack-form" data-record-type="${type}"
+                          data-work-id="${Number(record.work_id)}" data-review-id="${Number(record.id || 0)}">
+                        ${editor}
+                        <button class="button button-secondary" type="submit">保存修改</button>
+                    </form>
+                    <div class="detail-actions">
+                        <button class="button button-quiet open-work" type="button" data-work-id="${Number(record.work_id)}">查看作品</button>
+                        <button class="button button-quiet delete-record" type="button" data-record-type="${type}"
+                                data-work-id="${Number(record.work_id)}" data-review-id="${Number(record.id || 0)}">
+                            ${type === "statuses" ? "取消标记" : type === "ratings" ? "删除评分" : "删除短评"}
+                        </button>
+                    </div>
+                </article>
+            `;
+        }).join("") : '<p class="muted">暂无这类个人记录。</p>';
+    } catch (error) {
+        if (token !== state.token || requestId !== state.recordsRequest) return;
+        container.innerHTML = '<p class="muted">加载失败，请点击“刷新记录”重试。</p>';
+        showNotice(error.message, true);
+    }
+}
+
+function recordPath(type, workId, reviewId) {
+    return type === "reviews" ? `/reviews/${reviewId}`
+        : `/works/${workId}/${type === "ratings" ? "rating" : "status"}`;
+}
+
+async function refreshRecordViews(workId) {
+    await Promise.all([loadRecords(), loadWorks()]);
+    if (state.currentWorkId === workId) await openWork(workId);
+}
+
+$("#recordResults").addEventListener("submit", async (event) => {
+    const form = event.target.closest(".record-form");
+    if (!form) return;
+    event.preventDefault();
+    if (!requireLogin()) return;
+    const button = $("button[type='submit']", form);
+    if (button.disabled) return;
+    const type = form.dataset.recordType;
+    const workId = Number(form.dataset.workId);
+    const values = new FormData(form);
+    const body = type === "reviews" ? { content: values.get("content") }
+        : type === "ratings" ? { score: Number(values.get("score")) }
+            : { status: values.get("status") };
+    button.disabled = true;
+    try {
+        await api(recordPath(type, workId, Number(form.dataset.reviewId)), {
+            method: type === "reviews" ? "PATCH" : "PUT",
+            body: JSON.stringify(body),
+        });
+        showNotice("个人记录已更新。");
+        await refreshRecordViews(workId);
+    } catch (error) {
+        showNotice(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("#recordResults").addEventListener("click", async (event) => {
+    const openButton = event.target.closest(".open-work");
+    if (openButton) {
+        await openWork(Number(openButton.dataset.workId));
+        return;
+    }
+    const button = event.target.closest(".delete-record");
+    if (!button || button.disabled || !requireLogin()) return;
+    if (!confirm("确定删除这条个人记录吗？")) return;
+    const workId = Number(button.dataset.workId);
+    button.disabled = true;
+    try {
+        await api(recordPath(button.dataset.recordType, workId, Number(button.dataset.reviewId)), { method: "DELETE" });
+        showNotice("个人记录已删除。");
+        await refreshRecordViews(workId);
+    } catch (error) {
+        showNotice(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("#recordType").addEventListener("change", async () => {
+    state.recordsOffset = 0;
+    await loadRecords();
+});
+$("#refreshRecords").addEventListener("click", () => loadRecords());
+$("#previousRecordPage").addEventListener("click", async () => {
+    state.recordsOffset = Math.max(0, state.recordsOffset - PAGE_SIZE);
+    await loadRecords();
+});
+$("#nextRecordPage").addEventListener("click", async () => {
+    if (state.recordsCount < PAGE_SIZE) return;
+    state.recordsOffset += PAGE_SIZE;
+    await loadRecords();
+});
 
 async function loadLists() {
     if (!state.token) return;
@@ -534,22 +689,27 @@ async function loadFeed() {
         const feed = await api("/me/feed");
         const container = $("#feedResults");
         if (!feed.items.length) {
-            container.innerHTML = '<p class="muted">关注用户的新评论会显示在这里。</p>';
+            container.innerHTML = '<p class="muted">关注用户的评分和短评会显示在这里。</p>';
             return;
         }
 
-        container.innerHTML = feed.items.map((item) => `
-            <article class="feed-card">
-                <h3>${escapeHtml(item.nickname)} 评论了《${escapeHtml(item.title)}》</h3>
-                <p>${escapeHtml(item.content)}</p>
-                <p>${escapeHtml(new Date(item.created_at).toLocaleString())}
-                   · 点赞 ${Number(item.like_count)}</p>
-                <button class="button button-quiet open-work"
-                        type="button" data-work-id="${Number(item.work_id)}">
-                    查看作品
-                </button>
-            </article>
-        `).join("");
+        container.innerHTML = feed.items.map((item) => {
+            const isRating = item.activity_type === "rating";
+            return `
+                <article class="feed-card">
+                    <h3>${escapeHtml(item.nickname)} ${isRating ? "评分了" : "短评了"}《${escapeHtml(item.title)}》</h3>
+                    ${isRating
+                        ? `<p>评分 ${escapeHtml(item.score)} / 5 星</p>`
+                        : `<p>${escapeHtml(item.content)}</p>`}
+                    <p>${escapeHtml(new Date(item.created_at).toLocaleString())}
+                       ${isRating ? "" : `· 点赞 ${Number(item.like_count)}`}</p>
+                    <button class="button button-quiet open-work"
+                            type="button" data-work-id="${Number(item.work_id)}">
+                        查看作品
+                    </button>
+                </article>
+            `;
+        }).join("");
     } catch (error) {
         showNotice(error.message, true);
     }
@@ -580,7 +740,8 @@ $("#authForm").addEventListener("submit", async (event) => {
         $("#password").value = "";
         updateAuthView();
         showNotice(`欢迎，${state.user.nickname}。`);
-        await Promise.all([loadLists(), loadFollowing(), loadFeed()]);
+        state.recordsOffset = 0;
+        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords()]);
         if (state.currentWorkId) {
             await openWork(state.currentWorkId);
         }
@@ -709,7 +870,7 @@ async function initialize() {
         state.user = await api("/auth/me");
         localStorage.setItem(STORAGE_USER, JSON.stringify(state.user));
         updateAuthView();
-        await Promise.all([loadLists(), loadFollowing(), loadFeed()]);
+        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords()]);
     } catch {
         state.token = null;
         state.user = null;

@@ -77,6 +77,31 @@
 
         <div class="content-grid">
             <section class="main-column">
+                <section class="panel" aria-labelledby="recordsHeading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR RECORDS</p>
+                            <h2 id="recordsHeading">我的记录</h2>
+                        </div>
+                        <button id="refreshRecords" class="button button-quiet" type="button">刷新记录</button>
+                    </div>
+                    <label>
+                        <span>记录类型</span>
+                        <select id="recordType">
+                            <option value="statuses">标记过的作品</option>
+                            <option value="ratings">我的评分</option>
+                            <option value="reviews">我的短评</option>
+                        </select>
+                    </label>
+                    <div id="recordResults" class="stack-list"></div>
+                    <div class="pagination">
+                        <button id="previousRecordPage" class="button button-quiet" type="button" disabled>上一页</button>
+                        <span id="recordPageLabel" class="muted">第 1 页</span>
+                        <button id="nextRecordPage" class="button button-quiet" type="button" disabled>下一页</button>
+                    </div>
+                    <p class="muted">创建的片单和其中作品见“我的书单”。</p>
+                </section>
+
                 <section class="panel" aria-labelledby="catalogHeading">
                     <div class="section-heading">
                         <div>
@@ -115,7 +140,6 @@
                             社区高分榜
                         </button>
                     </div>
-                    <div id="workResults" class="work-grid" aria-live="polite"></div>
                     <div id="workResults" class="work-grid" aria-live="polite"></div>
                     <div class="pagination">
                         <button id="previousPage" class="button button-quiet"
@@ -190,7 +214,7 @@
                         </button>
                     </form>
                     <div id="followingResults" class="stack-list"></div>
-                    <h3 class="subheading">最近评论</h3>
+                    <h3 class="subheading">最近评分与短评</h3>
                     <div id="feedResults" class="stack-list"></div>
                 </section>
             </aside>

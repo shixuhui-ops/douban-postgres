@@ -42,7 +42,7 @@ USERS ||--o{ WORK_STATUSES : marks
 WORKS ||--o{ WORK_STATUSES : has
 USERS ||--o{ RATINGS : gives
 WORKS ||--o{ RATINGS : receives
-USERS ||--o{ REVIEWS : writes
+USERS |o--o{ REVIEWS : writes
 WORKS ||--o{ REVIEWS : has
 WORKS ||--o{ WORK_CREDITS : credits
 WORKS ||--o{ WORK_TAGS : tagged
@@ -54,12 +54,12 @@ USERS ||--o{ REVIEW_LIKES : likes
 REVIEWS ||--o{ REVIEW_LIKES : receives
 USERS ||--o{ USER_FOLLOWS : follower
 USERS ||--o{ USER_FOLLOWS : followed
-WORKS ||--o| WORK_RATING_STATS : aggregates
+WORKS ||--|| WORK_RATING_STATS : aggregates
 ```
 
 
 
-`work_rating_stats` 是视图，不单独存储汇总数据。`user_follows` 中两个用户外键分别表示关注者和被关注者。
+`work_rating_stats` 是视图，不单独存储汇总数据；其左连接保证每部作品始终有一行统计，包括零评分作品。短评的用户外键可空：用户短评有且仅有一位本站作者，来源短评没有本站作者。`user_follows` 中两个用户外键分别表示关注者和被关注者。
 
 
 
@@ -67,7 +67,7 @@ WORKS ||--o| WORK_RATING_STATS : aggregates
 
 
 
-以下表结构以 `sql/schema.sql` 为准。所有 ID 均为 `BIGINT GENERATED ALWAYS AS IDENTITY`，除复合主键表外均以 `id` 为主键。
+以下表结构以 `sql/schema.sql` 为准。实体表的主键 `id` 使用 `BIGINT GENERATED ALWAYS AS IDENTITY`；关联字段为普通 `BIGINT` 外键，复合主键表不另设自增 ID。
 
 
 
@@ -225,7 +225,9 @@ WORKS ||--o| WORK_RATING_STATS : aggregates
 
 1. 用户短评：`user_id` 非空，所有来源字段为空。
 
-2. 来源短评：`user_id` 为空，来源名称和地址非空，`source_key` 为 64 位小写十六进制值。
+2. 来源短评：`user_id` 为空，来源名称和地址非空，`source_key` 必须非空且为 64 位小写十六进制值。
+
+PostgreSQL 的 `CHECK` 只拒绝结果为 `FALSE` 的行，表达式结果为 `NULL` 时仍可通过。因此来源分支必须显式包含 `source_key IS NOT NULL`，不能仅写正则匹配。迁移 `002_require_source_key.sql` 修正了旧版约束的这一空值漏洞。
 
 
 
@@ -352,7 +354,7 @@ WORKS ||--o| WORK_RATING_STATS : aggregates
 
 
 
-- 作品标题小写索引支持不区分大小写的标题检索。
+- 作品标题的 `lower(title)` B-tree 索引适用于小写标题等值查询和相应排序。当前 API 用 `position(lower(:keyword) in lower(title)) > 0` 做任意子串搜索，普通 B-tree 不能直接加速这一条件；现有 5 条示例数据可直接扫描。数据扩大后可考虑 `pg_trgm` 和 GIN 索引，当前版本未启用该扩展。
 
 - 作品类型和年份索引支持按类型与年代筛选。
 
@@ -393,3 +395,17 @@ WORKS ||--o| WORK_RATING_STATS : aggregates
 
 
 全新数据库可执行 `sql/schema.sql` 创建表、索引和统计视图。增量变更保存在 `sql/migrations/`，部署已有数据库时按顺序执行尚未应用的迁移。爬取数据经清洗后保存于 `data/processed/`，由导入脚本写入 PostgreSQL。
+
+全量 Schema 已包含迁移 001 和 002 的最终结构，初始化后不要再次执行这些历史迁移。迁移 001 仅适用于尚无来源字段的旧表；已有来源字段但未修正来源标识约束的数据库只需执行 002。
+
+## 8. 个人记录查询与权限
+
+`GET /api/v1/me/statuses`、`GET /api/v1/me/ratings`、`GET /api/v1/me/reviews` 和 `GET /api/v1/me/lists` 使用 JWT 确定当前用户，不接受查询他人记录的用户 ID。评分、短评列表返回作品 ID、名称、类型以及记录内容和时间，支持 `limit`、`offset` 分页。评分按更新时间、ID 倒序，短评按创建时间、ID 倒序；ID 作为相同时间下的稳定排序依据。
+
+评分列表利用 `ix_ratings_user_updated`；短评列表利用 `ix_reviews_user_created`。状态与片单继续使用已有接口和索引。个人记录由原始业务表联接作品表查询，不新增冗余个人记录表。来源短评的 `user_id` 为空，因此不会混入“我的短评”。
+
+修改和删除沿用原有带用户所有权条件的接口；评分和状态通过 `(user_id, work_id)` 定位，短评通过 `(id, user_id)` 定位。他人请求修改或删除记录返回 404。
+
+## 9. 核查结果
+
+2026-12-10 对照课程要求检查了 12 张表、33 个实际索引及实时统计视图。详细需求对应见 `docs/requirements-checklist.md`。`tests/test_personal_records.py` 在独立 schema 中从全量脚本创建结构，执行个人记录、数据库约束、两用户评分统计与数据重复导入验证，32 项通过；测试 schema 及业务记录均回滚。

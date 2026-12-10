@@ -14,6 +14,7 @@ from app.api.reviews import router as reviews_router
 from app.api.statuses import router as statuses_router
 from app.api.reading_lists import router as reading_lists_router
 from app.api.social import router as social_router
+from app.api.records import router as records_router
 
 settings = get_settings()
 
@@ -29,6 +30,7 @@ app.include_router(reviews_router)
 app.include_router(statuses_router)
 app.include_router(reading_lists_router)
 app.include_router(social_router)
+app.include_router(records_router)
 
 @app.get("/health", tags=["system"])
 def health_check(db: Session = Depends(get_db)) -> dict[str, str]:

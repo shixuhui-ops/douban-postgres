@@ -130,6 +130,7 @@ CREATE TABLE reviews (
                 AND source_name IS NOT NULL
                 AND length(trim(source_name)) > 0
                 AND source_url IS NOT NULL
+                AND source_key IS NOT NULL
                 AND source_key ~ '^[0-9a-f]{64}$'
             )
         )
