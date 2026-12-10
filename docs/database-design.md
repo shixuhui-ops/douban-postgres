@@ -37,43 +37,24 @@
 
 
 ```mermaid
-
 erDiagram
-
-    USERS ||--o{ WORK_STATUSES : marks
-
-    WORKS ||--o{ WORK_STATUSES : has
-
-    USERS ||--o{ RATINGS : gives
-
-    WORKS ||--o{ RATINGS : receives
-
-    USERS ||--o{ REVIEWS : writes
-
-    WORKS ||--o{ REVIEWS : has
-
-    WORKS ||--o{ WORK_CREDITS : credits
-
-    WORKS ||--o{ WORK_TAGS : tagged
-
-    TAGS ||--o{ WORK_TAGS : classifies
-
-    USERS ||--o{ LISTS : creates
-
-    LISTS ||--o{ LIST_ITEMS : contains
-
-    WORKS ||--o{ LIST_ITEMS : included
-
-    USERS ||--o{ REVIEW_LIKES : likes
-
-    REVIEWS ||--o{ REVIEW_LIKES : receives
-
-    USERS ||--o{ USER_FOLLOWS : follower
-
-    USERS ||--o{ USER_FOLLOWS : followed
-
-    WORKS ||--o| WORK_RATING_STATS : aggregates
-
+USERS ||--o{ WORK_STATUSES : marks
+WORKS ||--o{ WORK_STATUSES : has
+USERS ||--o{ RATINGS : gives
+WORKS ||--o{ RATINGS : receives
+USERS ||--o{ REVIEWS : writes
+WORKS ||--o{ REVIEWS : has
+WORKS ||--o{ WORK_CREDITS : credits
+WORKS ||--o{ WORK_TAGS : tagged
+TAGS ||--o{ WORK_TAGS : classifies
+USERS ||--o{ LISTS : creates
+LISTS ||--o{ LIST_ITEMS : contains
+WORKS ||--o{ LIST_ITEMS : included
+USERS ||--o{ REVIEW_LIKES : likes
+REVIEWS ||--o{ REVIEW_LIKES : receives
+USERS ||--o{ USER_FOLLOWS : follower
+USERS ||--o{ USER_FOLLOWS : followed
+WORKS ||--o| WORK_RATING_STATS : aggregates
 ```
 
 
@@ -95,17 +76,11 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键，自动生成 |
-
 | `username` | VARCHAR(32) | 是 | 登录用户名 |
-
 | `password_hash` | VARCHAR(255) | 是 | 密码哈希，不保存明文密码 |
-
 | `nickname` | VARCHAR(64) | 是 | 页面展示昵称 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 注册时间，默认 `now()` |
 
 
@@ -119,33 +94,19 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `kind` | VARCHAR(10) | 是 | `movie` 或 `book` |
-
 | `title` | VARCHAR(255) | 是 | 作品名称 |
-
 | `original_title` | VARCHAR(255) | 否 | 原名 |
-
 | `release_date` | DATE | 否 | 发行或出版日期 |
-
 | `release_year` | SMALLINT | 否 | 年代 |
-
 | `summary` | TEXT | 否 | 简介 |
-
 | `cover_url` | TEXT | 否 | 封面地址 |
-
 | `douban_url` | TEXT | 否 | 豆瓣来源地址 |
-
 | `source_rating` | NUMERIC(3,1) | 否 | 来源网站评分 |
-
 | `source_rating_count` | INTEGER | 否 | 来源网站评分人数 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间，默认 `now()` |
-
 | `updated_at` | TIMESTAMPTZ | 是 | 更新时间，默认 `now()` |
 
 
@@ -159,13 +120,9 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `name` | VARCHAR(64) | 是 | 标签名称 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间，默认 `now()` |
 
 
@@ -179,11 +136,8 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `tag_id` | BIGINT | 是 | 外键，关联 `tags.id` |
 
 
@@ -197,17 +151,11 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `person_name` | VARCHAR(128) | 是 | 人员姓名 |
-
 | `role` | VARCHAR(16) | 是 | 导演、作者、演员、译者或其他角色 |
-
 | `sort_order` | SMALLINT | 是 | 显示顺序，默认 0 |
 
 
@@ -221,17 +169,11 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `user_id` | BIGINT | 是 | 外键，关联 `users.id` |
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `status` | VARCHAR(16) | 是 | `wish`、`in_progress`、`done` 或 `dropped` |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间 |
-
 | `updated_at` | TIMESTAMPTZ | 是 | 更新时间 |
 
 
@@ -245,19 +187,12 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `user_id` | BIGINT | 是 | 外键，关联 `users.id` |
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `score` | SMALLINT | 是 | 1 至 5 的整数评分 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间 |
-
 | `updated_at` | TIMESTAMPTZ | 是 | 更新时间 |
 
 
@@ -271,25 +206,15 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `user_id` | BIGINT | 否 | 用户短评作者；来源短评为空 |
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `content` | VARCHAR(1000) | 是 | 短评内容 |
-
 | `source_name` | VARCHAR(64) | 否 | 来源名称 |
-
 | `source_url` | TEXT | 否 | 来源页面 |
-
 | `source_key` | VARCHAR(64) | 否 | 来源短评稳定标识 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间 |
-
 | `updated_at` | TIMESTAMPTZ | 是 | 更新时间 |
 
 
@@ -313,19 +238,12 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `id` | BIGINT | 是 | 主键 |
-
 | `user_id` | BIGINT | 是 | 外键，关联 `users.id` |
-
 | `name` | VARCHAR(100) | 是 | 列表名称 |
-
 | `description` | VARCHAR(1000) | 否 | 列表简介 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 创建时间 |
-
 | `updated_at` | TIMESTAMPTZ | 是 | 更新时间 |
 
 
@@ -339,17 +257,11 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `list_id` | BIGINT | 是 | 外键，关联 `lists.id` |
-
 | `work_id` | BIGINT | 是 | 外键，关联 `works.id` |
-
 | `recommendation` | VARCHAR(500) | 否 | 推荐语 |
-
 | `position` | INTEGER | 是 | 列表内顺序，默认 0 |
-
 | `added_at` | TIMESTAMPTZ | 是 | 添加时间 |
 
 
@@ -363,13 +275,9 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `user_id` | BIGINT | 是 | 外键，关联 `users.id` |
-
 | `review_id` | BIGINT | 是 | 外键，关联 `reviews.id` |
-
 | `created_at` | TIMESTAMPTZ | 是 | 点赞时间 |
 
 
@@ -383,13 +291,9 @@ erDiagram
 
 
 | 字段 | 类型 | 必填 | 说明 |
-
 |---|---|---:|---|
-
 | `follower_id` | BIGINT | 是 | 外键，关注者 |
-
 | `followed_id` | BIGINT | 是 | 外键，被关注者 |
-
 | `created_at` | TIMESTAMPTZ | 是 | 关注时间 |
 
 
