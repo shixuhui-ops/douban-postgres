@@ -1,4 +1,4 @@
-\# 基于 PostgreSQL 的“新豆瓣”系统
+# 基于 PostgreSQL 的“新豆瓣”系统
 
 
 
@@ -6,7 +6,7 @@
 
 
 
-\## 1. 项目结构
+## 1. 项目结构
 
 
 
@@ -34,17 +34,17 @@ reports/                 项目报告目录
 
 
 
-\## 2. 环境要求
+## 2. 环境要求
 
 
 
-\- Python 3.11+
+- Python 3.11+
 
-\- PostgreSQL 14+
+- PostgreSQL 14+
 
-\- Windows PowerShell
+- Windows PowerShell
 
-\- Docker 不是必需条件
+- Docker 不是必需条件
 
 
 
@@ -52,7 +52,7 @@ reports/                 项目报告目录
 
 
 
-\## 3. 创建数据库
+## 3. 创建数据库
 
 
 
@@ -62,9 +62,9 @@ reports/                 项目报告目录
 
 ```sql
 
-CREATE USER douban\_app WITH PASSWORD 'your\_database\_password';
+CREATE USER douban_app WITH PASSWORD 'your_database_password';
 
-CREATE DATABASE douban\_system OWNER douban\_app;
+CREATE DATABASE douban_system OWNER douban_app;
 
 ```
 
@@ -76,7 +76,7 @@ CREATE DATABASE douban\_system OWNER douban\_app;
 
 ```powershell
 
-psql -U douban\_app -d douban\_system -f .\\sql\\schema.sql
+psql -U douban_app -d douban_system -f .\sql\schema.sql
 
 ```
 
@@ -88,13 +88,13 @@ psql -U douban\_app -d douban\_system -f .\\sql\\schema.sql
 
 ```powershell
 
-psql -U douban\_app -d douban\_system -f .\\sql\\migrations\\001\_source\_reviews.sql
+psql -U douban_app -d douban_system -f .\sql\migrations\001_source_reviews.sql
 
 ```
 
 
 
-\## 4. 配置环境变量
+## 4. 配置环境变量
 
 
 
@@ -104,7 +104,7 @@ psql -U douban\_app -d douban\_system -f .\\sql\\migrations\\001\_source\_review
 
 ```powershell
 
-Copy-Item .\\.env.example .\\.env
+Copy-Item .\.env.example .\.env
 
 ```
 
@@ -116,23 +116,23 @@ Copy-Item .\\.env.example .\\.env
 
 ```dotenv
 
-DATABASE\_HOST=localhost
+DATABASE_HOST=localhost
 
-DATABASE\_PORT=5432
+DATABASE_PORT=5432
 
-DATABASE\_NAME=douban\_system
+DATABASE_NAME=douban_system
 
-DATABASE\_USER=douban\_app
+DATABASE_USER=douban_app
 
-DATABASE\_PASSWORD=your\_database\_password
+DATABASE_PASSWORD=your_database_password
 
 
 
-JWT\_SECRET\_KEY=your\_long\_random\_secret\_at\_least\_32\_characters
+JWT_SECRET_KEY=your_long_random_secret_at_least_32_characters
 
-JWT\_ALGORITHM=HS256
+JWT_ALGORITHM=HS256
 
-ACCESS\_TOKEN\_EXPIRE\_MINUTES=60
+ACCESS_TOKEN_EXPIRE_MINUTES=60
 
 ```
 
@@ -142,7 +142,7 @@ ACCESS\_TOKEN\_EXPIRE\_MINUTES=60
 
 
 
-\## 5. 安装依赖
+## 5. 安装依赖
 
 
 
@@ -150,11 +150,11 @@ ACCESS\_TOKEN\_EXPIRE\_MINUTES=60
 
 py -3 -m venv .venv
 
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
 
-pip install -r .\\backend\\requirements.txt
+pip install -r .\backend\requirements.txt
 
 ```
 
@@ -166,13 +166,13 @@ pip install -r .\\backend\\requirements.txt
 
 ```powershell
 
-\& .\\.venv\\Scripts\\python.exe -m pip install -r .\\backend\\requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
 
 ```
 
 
 
-\## 6. 导入示例数据
+## 6. 导入示例数据
 
 
 
@@ -194,11 +194,11 @@ data/raw/html/
 
 ```powershell
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\parse\_saved\_douban.py
+& .\.venv\Scripts\python.exe .\scripts\parse_saved_douban.py
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\clean\_douban\_data.py
+& .\.venv\Scripts\python.exe .\scripts\clean_douban_data.py
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\import\_douban\_data.py
+& .\.venv\Scripts\python.exe .\scripts\import_douban_data.py
 
 ```
 
@@ -210,7 +210,7 @@ data/raw/html/
 
 ```powershell
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\scrape\_douban.py
+& .\.venv\Scripts\python.exe .\scripts\scrape_douban.py
 
 ```
 
@@ -226,9 +226,9 @@ data/raw/html/
 
 ```powershell
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\check\_database.py
+& .\.venv\Scripts\python.exe .\scripts\check_database.py
 
-\& .\\.venv\\Scripts\\python.exe .\\scripts\\check\_catalog.py
+& .\.venv\Scripts\python.exe .\scripts\check_catalog.py
 
 ```
 
@@ -238,15 +238,15 @@ data/raw/html/
 
 
 
-\## 7. 启动后端
+## 7. 启动后端
 
 
 
 ```powershell
 
-$env:PYTHONPATH = (Resolve-Path .\\backend).Path
+$env:PYTHONPATH = (Resolve-Path .\backend).Path
 
-\& .\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+& .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ```
 
@@ -256,39 +256,39 @@ $env:PYTHONPATH = (Resolve-Path .\\backend).Path
 
 
 
-\- 网页：http://127.0.0.1:8000/
+- 网页：http://127.0.0.1:8000/
 
-\- Swagger 文档：http://127.0.0.1:8000/docs
+- Swagger 文档：http://127.0.0.1:8000/docs
 
-\- 健康检查：http://127.0.0.1:8000/health
-
-
-
-\## 8. 主要 API
+- 健康检查：http://127.0.0.1:8000/health
 
 
 
-\### 认证
+## 8. 主要 API
 
 
 
-\- `POST /api/v1/auth/register`
-
-\- `POST /api/v1/auth/login`
-
-\- `GET /api/v1/auth/me`
+### 认证
 
 
 
-\### 作品
+- `POST /api/v1/auth/register`
+
+- `POST /api/v1/auth/login`
+
+- `GET /api/v1/auth/me`
 
 
 
-\- `GET /api/v1/works`
+### 作品
 
-\- `GET /api/v1/works/{work\_id}`
 
-\- `GET /api/v1/works/rankings/top-rated`
+
+- `GET /api/v1/works`
+
+- `GET /api/v1/works/{work_id}`
+
+- `GET /api/v1/works/rankings/top-rated`
 
 
 
@@ -296,67 +296,67 @@ $env:PYTHONPATH = (Resolve-Path .\\backend).Path
 
 
 
-\### 用户行为
+### 用户行为
 
 
 
-\- `PUT /api/v1/works/{work\_id}/status`
+- `PUT /api/v1/works/{work_id}/status`
 
-\- `GET /api/v1/me/statuses`
+- `GET /api/v1/me/statuses`
 
-\- `PUT /api/v1/works/{work\_id}/rating`
+- `PUT /api/v1/works/{work_id}/rating`
 
-\- `DELETE /api/v1/works/{work\_id}/rating`
+- `DELETE /api/v1/works/{work_id}/rating`
 
-\- `POST /api/v1/works/{work\_id}/reviews`
+- `POST /api/v1/works/{work_id}/reviews`
 
-\- `PATCH /api/v1/reviews/{review\_id}`
+- `PATCH /api/v1/reviews/{review_id}`
 
-\- `DELETE /api/v1/reviews/{review\_id}`
-
-
-
-\### 片单
+- `DELETE /api/v1/reviews/{review_id}`
 
 
 
-\- `POST /api/v1/lists`
-
-\- `GET /api/v1/me/lists`
-
-\- `GET /api/v1/users/{user\_id}/lists`
-
-\- `GET /api/v1/lists/{list\_id}`
-
-\- `PATCH /api/v1/lists/{list\_id}`
-
-\- `DELETE /api/v1/lists/{list\_id}`
-
-\- `POST /api/v1/lists/{list\_id}/items`
-
-\- `PATCH /api/v1/lists/{list\_id}/items/{work\_id}`
-
-\- `DELETE /api/v1/lists/{list\_id}/items/{work\_id}`
+### 片单
 
 
 
-\### 社区互动
+- `POST /api/v1/lists`
+
+- `GET /api/v1/me/lists`
+
+- `GET /api/v1/users/{user_id}/lists`
+
+- `GET /api/v1/lists/{list_id}`
+
+- `PATCH /api/v1/lists/{list_id}`
+
+- `DELETE /api/v1/lists/{list_id}`
+
+- `POST /api/v1/lists/{list_id}/items`
+
+- `PATCH /api/v1/lists/{list_id}/items/{work_id}`
+
+- `DELETE /api/v1/lists/{list_id}/items/{work_id}`
 
 
 
-\- `POST /api/v1/reviews/{review\_id}/like`
+### 社区互动
 
-\- `DELETE /api/v1/reviews/{review\_id}/like`
 
-\- `POST /api/v1/users/{user\_id}/follow`
 
-\- `DELETE /api/v1/users/{user\_id}/follow`
+- `POST /api/v1/reviews/{review_id}/like`
 
-\- `GET /api/v1/me/following`
+- `DELETE /api/v1/reviews/{review_id}/like`
 
-\- `GET /api/v1/users/{user\_id}/followers`
+- `POST /api/v1/users/{user_id}/follow`
 
-\- `GET /api/v1/me/feed`
+- `DELETE /api/v1/users/{user_id}/follow`
+
+- `GET /api/v1/me/following`
+
+- `GET /api/v1/users/{user_id}/followers`
+
+- `GET /api/v1/me/feed`
 
 
 
@@ -366,41 +366,41 @@ $env:PYTHONPATH = (Resolve-Path .\\backend).Path
 
 ```text
 
-Authorization: Bearer <access\_token>
+Authorization: Bearer <access_token>
 
 ```
 
 
 
-\## 9. 数据库设计重点
+## 9. 数据库设计重点
 
 
 
-\- 作品、用户、标签、评分、短评、片单和社区关系分别建表。
+- 作品、用户、标签、评分、短评、片单和社区关系分别建表。
 
-\- `work\_tags` 和 `list\_items` 表达多对多关系。
+- `work_tags` 和 `list_items` 表达多对多关系。
 
-\- `ratings` 的 `(user\_id, work\_id)` 唯一约束保证同一用户对同一作品只有一条评分。
+- `ratings` 的 `(user_id, work_id)` 唯一约束保证同一用户对同一作品只有一条评分。
 
-\- `review\_likes` 和 `user\_follows` 的复合主键防止重复点赞和重复关注。
+- `review_likes` 和 `user_follows` 的复合主键防止重复点赞和重复关注。
 
-\- `user\_follows` 的检查约束禁止关注自己。
+- `user_follows` 的检查约束禁止关注自己。
 
-\- `work\_rating\_stats` 视图实时计算平均分、评分人数和各星级分布。
+- `work_rating_stats` 视图实时计算平均分、评分人数和各星级分布。
 
-\- 详细设计见 `docs/database-design.md`。
-
-
-
-\## 10. 测试和 AI 文档
+- 详细设计见 `docs/database-design.md`。
 
 
 
-\- 数据库设计：`docs/database-design.md`
+## 10. 测试和 AI 文档
 
-\- AI 使用日志：`docs/ai-usage-log.md`
 
-\- 手工测试记录：`tests/manual-test-cases.md`
+
+- 数据库设计：`docs/database-design.md`
+
+- AI 使用日志：`docs/ai-usage-log.md`
+
+- 手工测试记录：`tests/manual-test-cases.md`
 
 
 
@@ -408,15 +408,15 @@ Authorization: Bearer <access\_token>
 
 
 
-\## 11. 注意事项
+## 11. 注意事项
 
 
 
-\- 不要提交 `.env`、数据库密码或访问令牌。
+- 不要提交 `.env`、数据库密码或访问令牌。
 
-\- 所有业务数据均存储在 PostgreSQL 中。
+- 所有业务数据均存储在 PostgreSQL 中。
 
-\- PowerShell 默认显示中文响应时可能出现乱码，应以 UTF-8 原始响应或浏览器显示为准。
+- PowerShell 默认显示中文响应时可能出现乱码，应以 UTF-8 原始响应或浏览器显示为准。
 
-\- 豆瓣安全验证可能阻止自动采集，可使用浏览器保存详情页后再解析。
+- 豆瓣安全验证可能阻止自动采集，可使用浏览器保存详情页后再解析。
 
