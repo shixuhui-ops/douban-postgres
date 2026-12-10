@@ -174,69 +174,38 @@ pip install -r .\backend\requirements.txt
 
 ## 6. 导入示例数据
 
-
-
-将浏览器保存的豆瓣详情页放入：
-
-
-
-```text
-
-data/raw/html/
-
-```
-
-
-
-然后执行：
-
-
+仓库已包含清洗后的示例数据 `data/processed/douban_movies.cleaned.json`。克隆仓库、配置 `.env` 并执行数据库建表后，可直接导入：
 
 ```powershell
-
-& .\.venv\Scripts\python.exe .\scripts\parse_saved_douban.py
-
-& .\.venv\Scripts\python.exe .\scripts\clean_douban_data.py
-
 & .\.venv\Scripts\python.exe .\scripts\import_douban_data.py
-
 ```
 
+如需从自己保存的豆瓣详情页重新生成数据，把 HTML 文件放入本地目录 `data/raw/html/`，再运行解析、清洗和导入流程。该目录被 Git 忽略，不随仓库克隆提供：
 
+```powershell
+New-Item -ItemType Directory -Force -Path .\data\raw\html | Out-Null
+# 将已保存的豆瓣详情页复制到 data/raw/html/ 后执行：
+& .\.venv\Scripts\python.exe .\scripts\parse_saved_douban.py
+& .\.venv\Scripts\python.exe .\scripts\clean_douban_data.py
+& .\.venv\Scripts\python.exe .\scripts\import_douban_data.py
+```
 
 也可以尝试在线采集：
 
-
-
 ```powershell
-
 & .\.venv\Scripts\python.exe .\scripts\scrape_douban.py
-
 ```
-
-
 
 如果豆瓣返回安全验证页，应使用本地 HTML 解析流程。
 
-
-
 检查数据库：
 
-
-
 ```powershell
-
 & .\.venv\Scripts\python.exe .\scripts\check_database.py
-
 & .\.venv\Scripts\python.exe .\scripts\check_catalog.py
-
 ```
 
-
-
 当前示例数据包括 5 部作品、7 个标签、12 条作品标签关系、5 条作品署名和 15 条来源短评。
-
-
 
 ## 7. 启动后端
 
@@ -404,7 +373,7 @@ Authorization: Bearer <access_token>
 
 
 
-测试文档区分了已经执行的测试和待执行的边界测试。
+测试文档列出了已执行项目及其实际结果；边界测试部分仅包含已记录输出的验证。
 
 
 
@@ -419,4 +388,3 @@ Authorization: Bearer <access_token>
 - PowerShell 默认显示中文响应时可能出现乱码，应以 UTF-8 原始响应或浏览器显示为准。
 
 - 豆瓣安全验证可能阻止自动采集，可使用浏览器保存详情页后再解析。
-
