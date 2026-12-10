@@ -1,0 +1,25 @@
+# Secrets and local configuration
+.env
+.env.*
+
+# Keep the safe template in Git
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+data/raw/html/

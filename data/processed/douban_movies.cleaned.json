@@ -1,0 +1,179 @@
+{
+  "source": "Douban public movie pages saved from a browser",
+  "cleaned_at": "2026-12-10T06:11:24.822849+00:00",
+  "record_count": 5,
+  "records": [
+    {
+      "douban_id": "1291546",
+      "douban_url": "https://movie.douban.com/subject/1291546/",
+      "kind": "movie",
+      "title": "霸王别姬",
+      "original_title": null,
+      "release_date": "1993-07-26",
+      "release_year": 1993,
+      "summary": null,
+      "source_rating": 9.6,
+      "source_rating_count": 2471162,
+      "tags": [
+        "剧情",
+        "爱情",
+        "同性"
+      ],
+      "credits": [
+        {
+          "person_name": "陈凯歌",
+          "role": "director"
+        }
+      ],
+      "sample_reviews": [
+        {
+          "content": "陈凯歌可以靠它吃两辈子饭了，现在看来江郎才尽也情有可原"
+        },
+        {
+          "content": "他竟当面一语点破：虞姬是真虞姬，霸王是假霸王。"
+        },
+        {
+          "content": "不解,拍出过霸王别姬的人怎能拍出无极来"
+        }
+      ],
+      "source_file": "1291546.html"
+    },
+    {
+      "douban_id": "1291561",
+      "douban_url": "https://movie.douban.com/subject/1291561/",
+      "kind": "movie",
+      "title": "千与千寻",
+      "original_title": "千と千尋の神隠し",
+      "release_date": "2019-06-21",
+      "release_year": 2001,
+      "summary": null,
+      "source_rating": 9.4,
+      "source_rating_count": 2587244,
+      "tags": [
+        "剧情",
+        "动画",
+        "奇幻"
+      ],
+      "credits": [
+        {
+          "person_name": "宫崎骏",
+          "role": "director"
+        }
+      ],
+      "sample_reviews": [
+        {
+          "content": "不努力工作会变成猪"
+        },
+        {
+          "content": "每次看这些神作的时候想到这是动画片这是一群牛人一笔一笔画出来的,就觉得漏看掉一帧都实在是对不起他们啊"
+        },
+        {
+          "content": "曾发生过的事请不可能忘记 只不过是你想不起罢了"
+        }
+      ],
+      "source_file": "1291561.html"
+    },
+    {
+      "douban_id": "1292001",
+      "douban_url": "https://movie.douban.com/subject/1292001/",
+      "kind": "movie",
+      "title": "海上钢琴师",
+      "original_title": "La leggenda del pianista sull'oceano",
+      "release_date": "2019-11-15",
+      "release_year": 1998,
+      "summary": null,
+      "source_rating": 9.3,
+      "source_rating_count": 1917818,
+      "tags": [
+        "剧情",
+        "音乐"
+      ],
+      "credits": [
+        {
+          "person_name": "朱塞佩·托纳多雷",
+          "role": "director"
+        }
+      ],
+      "sample_reviews": [
+        {
+          "content": "某一天我突然明白，他不能离开的不是那艘船，而是那片养育他的精神家园"
+        },
+        {
+          "content": "我总觉得这是一个真实的故事，因为他的懦弱，懦弱得真实。"
+        },
+        {
+          "content": "生于汽笛哀鸣的烟雾，葬于钢铁悲歌的烈焰，弗吉尼亚号邮轮见证了一个从未被尘世记录的名字。 第一次放弃下船，他在舷梯中央折断追梦的脚步，任咸涩海风卷走唾手可得的财富与盛名。第二次放弃下船，他拒绝命运的赦免，让灼热火焰吞噬血肉之躯。 当世人把音乐锻造成竞技场的刀剑，琴键间翻涌的浪涛早已淹没世俗的评判标准； 当投机者企图将他的才华锻造成金币，他宁愿折断音符也不让音乐沦为欲望的囚徒。 在无限延伸的钢铁森林里..."
+        }
+      ],
+      "source_file": "1292001.html"
+    },
+    {
+      "douban_id": "1292052",
+      "douban_url": "https://movie.douban.com/subject/1292052/",
+      "kind": "movie",
+      "title": "肖申克的救赎",
+      "original_title": "The Shawshank Redemption",
+      "release_date": "2026-08-28",
+      "release_year": 1994,
+      "summary": null,
+      "source_rating": 9.7,
+      "source_rating_count": 3372062,
+      "tags": [
+        "剧情",
+        "犯罪"
+      ],
+      "credits": [
+        {
+          "person_name": "弗兰克·德拉邦特",
+          "role": "director"
+        }
+      ],
+      "sample_reviews": [
+        {
+          "content": "恐惧让你沦为囚犯，希望让你重获自由。——《肖申克的救赎》"
+        },
+        {
+          "content": "当年的奥斯卡颁奖礼上，被如日中天的《阿甘正传》掩盖了它的光彩，而随着时间的推移，这部电影在越来越多的人们心中的地位已超越了《阿甘》。每当现实令我疲惫得产生无力感，翻出这张碟，就重获力量。毫无疑问，本片位列男人必看的电影前三名！回顾那一段经典台词：“有的人的羽翼是如此光辉，即使世界上最黑暗的牢狱，也无法长久地将他围困！”"
+        },
+        {
+          "content": "策划了19年的私奔……"
+        }
+      ],
+      "source_file": "1292052.html"
+    },
+    {
+      "douban_id": "1292720",
+      "douban_url": "https://movie.douban.com/subject/1292720/",
+      "kind": "movie",
+      "title": "阿甘正传",
+      "original_title": "Forrest Gump",
+      "release_date": "1994-06-23",
+      "release_year": 1994,
+      "summary": null,
+      "source_rating": 9.5,
+      "source_rating_count": 2473497,
+      "tags": [
+        "剧情",
+        "爱情"
+      ],
+      "credits": [
+        {
+          "person_name": "罗伯特·泽米吉斯",
+          "role": "director"
+        }
+      ],
+      "sample_reviews": [
+        {
+          "content": "羡慕珍妮，不管她多么叛逆、落魄、堕落，永远有阿甘在等她回来"
+        },
+        {
+          "content": "妈妈说，生活就像一盒巧克力……请不要再续下一句，耳朵听的起了茧子。"
+        },
+        {
+          "content": "每年看一遍，每年哭一遍，看看自己幸福还是阿甘幸福！时间：从2003开始每年一遍"
+        }
+      ],
+      "source_file": "1292720.html"
+    }
+  ]
+}

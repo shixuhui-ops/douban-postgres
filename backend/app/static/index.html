@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3ee">
+    <title>豆瓣影评与书单系统</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="返回首页">
+            <span class="brand-mark">豆</span>
+            <span>
+                <strong>拾光</strong>
+                <small>电影与阅读记录</small>
+            </span>
+        </a>
+        <div class="header-status">
+            <span id="healthIndicator" class="status-dot"></span>
+            <span id="healthText">正在连接服务…</span>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="welcome">
+            <p class="eyebrow">PERSONAL CULTURE JOURNAL</p>
+            <h1>把喜欢的故事，<span>认真收藏。</span></h1>
+            <p class="welcome-copy">
+                搜索电影与书籍，记录评分和观后感，也看看朋友最近喜欢什么。
+            </p>
+        </section>
+
+        <section class="auth-panel panel" aria-labelledby="authHeading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR ACCOUNT</p>
+                    <h2 id="authHeading">登录与注册</h2>
+                </div>
+                <p id="userSummary" class="muted">登录后即可评分、评论和管理书单。</p>
+            </div>
+
+            <form id="authForm" class="auth-form">
+                <label>
+                    <span>操作</span>
+                    <select id="authMode" name="mode">
+                        <option value="login">登录</option>
+                        <option value="register">注册新账号</option>
+                    </select>
+                </label>
+                <label>
+                    <span>用户名</span>
+                    <input id="username" name="username" required
+                           minlength="3" maxlength="32"
+                           autocomplete="username"
+                           placeholder="字母、数字、点、下划线或短横线">
+                </label>
+                <label id="nicknameField" class="hidden">
+                    <span>昵称</span>
+                    <input id="nickname" name="nickname" maxlength="64"
+                           autocomplete="nickname" placeholder="页面上显示的名称">
+                </label>
+                <label>
+                    <span>密码</span>
+                    <input id="password" name="password" type="password"
+                           required autocomplete="current-password"
+                           placeholder="请输入密码">
+                </label>
+                <button class="button button-primary" type="submit">登录</button>
+                <button id="logoutButton" class="button button-quiet hidden"
+                        type="button">退出登录</button>
+            </form>
+        </section>
+
+        <p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+        <div class="content-grid">
+            <section class="main-column">
+                <section class="panel" aria-labelledby="catalogHeading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">EXPLORE</p>
+                            <h2 id="catalogHeading">发现作品</h2>
+                        </div>
+                        <span id="resultCount" class="muted"></span>
+                    </div>
+
+                    <form id="searchForm" class="search-form">
+                        <label class="search-field">
+                            <span class="sr-only">搜索标题</span>
+                            <input id="searchQuery" name="q" maxlength="100"
+                                   placeholder="搜索电影或书名">
+                        </label>
+                        <label>
+                            <span class="sr-only">按标签筛选</span>
+                            <input id="searchTag" name="tag" maxlength="64"
+                                   placeholder="标签，例如：剧情">
+                        </label>
+                        <label>
+                            <span class="sr-only">作品类型</span>
+                            <select id="searchKind" name="kind">
+                                <option value="">全部类型</option>
+                                <option value="movie">电影</option>
+                                <option value="book">图书</option>
+                            </select>
+                        </label>
+                        <button class="button button-primary" type="submit">搜索</button>
+                    </form>
+                    <div class="work-meta">
+                        <button id="showAllWorks" class="button button-quiet" type="button">
+                            全部作品
+                        </button>
+                        <button id="showTopRated" class="button button-secondary" type="button">
+                            社区高分榜
+                        </button>
+                    </div>
+                    <div id="workResults" class="work-grid" aria-live="polite"></div>
+                    <div id="workResults" class="work-grid" aria-live="polite"></div>
+                    <div class="pagination">
+                        <button id="previousPage" class="button button-quiet"
+                                type="button">上一页</button>
+                        <span id="pageLabel" class="muted">第 1 页</span>
+                        <button id="nextPage" class="button button-quiet"
+                                type="button">下一页</button>
+                    </div>
+                </section>
+
+                <section id="workDetail" class="panel detail-panel hidden"
+                         aria-labelledby="detailHeading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">WORK DETAILS</p>
+                            <h2 id="detailHeading">作品详情</h2>
+                        </div>
+                        <button id="closeDetail" class="button button-quiet"
+                                type="button">收起</button>
+                    </div>
+                    <div id="detailContent"></div>
+                </section>
+            </section>
+
+            <aside class="side-column">
+                <section class="panel" aria-labelledby="listsHeading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR COLLECTIONS</p>
+                            <h2 id="listsHeading">我的书单</h2>
+                        </div>
+                        <button id="refreshLists" class="button button-quiet"
+                                type="button">刷新</button>
+                    </div>
+
+                    <form id="createListForm" class="stack-form">
+                        <label>
+                            <span>新书单名称</span>
+                            <input id="listName" maxlength="100" required
+                                   placeholder="例如：周末电影">
+                        </label>
+                        <label>
+                            <span>描述</span>
+                            <textarea id="listDescription" maxlength="1000"
+                                      rows="2" placeholder="为这份收藏写一句说明"></textarea>
+                        </label>
+                        <button class="button button-primary" type="submit">
+                            创建书单
+                        </button>
+                    </form>
+                    <div id="listResults" class="stack-list"></div>
+                </section>
+
+                <section class="panel" aria-labelledby="socialHeading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR CIRCLE</p>
+                            <h2 id="socialHeading">关注动态</h2>
+                        </div>
+                        <button id="refreshFeed" class="button button-quiet"
+                                type="button">刷新动态</button>
+                    </div>
+
+                    <form id="followForm" class="follow-form">
+                        <label>
+                            <span>关注用户 ID</span>
+                            <input id="followUserId" type="number" min="1"
+                                   required placeholder="输入用户 ID">
+                        </label>
+                        <button class="button button-secondary" type="submit">
+                            关注
+                        </button>
+                    </form>
+                    <div id="followingResults" class="stack-list"></div>
+                    <h3 class="subheading">最近评论</h3>
+                    <div id="feedResults" class="stack-list"></div>
+                </section>
+            </aside>
+        </div>
+
+        <footer class="site-footer">
+            <span>拾光 · 个人电影与阅读记录</span>
+            <a href="/docs" target="_blank" rel="noreferrer">查看 API 文档</a>
+        </footer>
+    </main>
+</body>
+</html>
