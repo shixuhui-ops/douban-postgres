@@ -45,6 +45,7 @@
 ```sql
 COMMENT ON VIEW work_rating_stats IS
     'Live aggregates of user ratings; source ratings are stored separately.';
+```
 ````
 
 原始行号：484–500。
