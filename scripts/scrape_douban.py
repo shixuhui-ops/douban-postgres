@@ -63,7 +63,7 @@ def scrape_subject(client: httpx.Client, subject_id: str) -> dict:
     if info:
         directors = [
             clean_text(element.get_text(" ", strip=True))
-            for element in info.select('span[property="v:directedBy"]')
+            for element in info.select('[rel="v:directedBy"], [property="v:directedBy"]')
             if clean_text(element.get_text(" ", strip=True))
         ]
 

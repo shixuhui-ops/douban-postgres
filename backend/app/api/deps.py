@@ -50,3 +50,18 @@ def get_current_user(
         raise unauthorized
 
     return dict(user)
+
+
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> dict | None:
+    # Public browsing remains available when a saved login has expired.
+    if credentials is None:
+        return None
+    try:
+        return get_current_user(credentials, db)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            return None
+        raise

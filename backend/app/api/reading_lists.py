@@ -204,17 +204,23 @@ def update_list(
 
     assignments.append("updated_at = now()")
 
-    db.execute(
-        text(
-            f"""
-            UPDATE lists
-            SET {", ".join(assignments)}
-            WHERE id = :list_id AND user_id = :user_id
-            """
-        ),
-        parameters,
-    )
-    db.commit()
+    try:
+        db.execute(
+            text(
+                f"""
+                UPDATE lists
+                SET {", ".join(assignments)}
+                WHERE id = :list_id AND user_id = :user_id
+                """
+            ),
+            parameters,
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if exc.orig.diag.constraint_name == "uq_lists_user_name":
+            raise HTTPException(status_code=409, detail="A list with this name already exists") from exc
+        raise
 
     return _load_list(db, list_id, current_user["id"])
 

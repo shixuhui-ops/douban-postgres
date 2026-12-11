@@ -16,9 +16,30 @@ const state = {
     recordsOffset: 0,
     recordsCount: 0,
     recordsRequest: 0,
+    sessionVersion: 0,
+    requests: {},
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
+
+const STALE_SESSION = "STALE_SESSION";
+
+function beginLoad(name) {
+    const version = state.sessionVersion;
+    const request = (state.requests[name] || 0) + 1;
+    state.requests[name] = request;
+    return () => version === state.sessionVersion && request === state.requests[name];
+}
+
+function clearSession() {
+    state.sessionVersion += 1;
+    state.token = null;
+    state.user = null;
+    state.lists = [];
+    localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(STORAGE_USER);
+    updateAuthView();
+}
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -31,12 +52,14 @@ function escapeHtml(value) {
 }
 
 function showNotice(message, isError = false) {
+    if (message === STALE_SESSION) return;
     const notice = $("#notice");
     notice.textContent = message;
     notice.classList.toggle("error", isError);
 }
 
 async function api(path, options = {}) {
+    const version = state.sessionVersion;
     const headers = new Headers(options.headers || {});
     if (state.token) {
         headers.set("Authorization", `Bearer ${state.token}`);
@@ -50,11 +73,14 @@ async function api(path, options = {}) {
         headers,
     });
 
+    if (version !== state.sessionVersion) throw new Error(STALE_SESSION);
+
     if (response.status === 204) {
         return null;
     }
 
     const text = await response.text();
+    if (version !== state.sessionVersion) throw new Error(STALE_SESSION);
     let data = null;
     if (text) {
         try {
@@ -118,6 +144,12 @@ function updateAuthView() {
     $("#refreshRecords").disabled = !loggedIn;
 
     if (!loggedIn) {
+        state.lists = [];
+        state.currentWorkId = null;
+        state.requests.detail = (state.requests.detail || 0) + 1;
+        $("#detailContent").innerHTML = "";
+        $("#workDetail").classList.add("hidden");
+        $("#followersResults").innerHTML = '<p class="muted">登录后查看粉丝。</p>';
         state.recordsRequest += 1;
         state.recordsOffset = 0;
         state.recordsCount = 0;
@@ -160,6 +192,7 @@ async function checkHealth() {
 }
 
 async function loadWorks() {
+    const isCurrent = beginLoad("works");
     const params = new URLSearchParams({
         limit: String(PAGE_SIZE),
         offset: String(state.offset),
@@ -178,7 +211,8 @@ async function loadWorks() {
     try {
          const works = state.rankingMode
             ? await api(`/works/rankings/top-rated?limit=${PAGE_SIZE}&min_ratings=1`)
-            : await api(`/works?${params.toString()}`);
+             : await api(`/works?${params.toString()}`);
+        if (!isCurrent()) return;
         state.totalOnPage = works.length;
         $("#resultCount").textContent =
             works.length ? `本页 ${works.length} 部` : "没有找到作品";
@@ -209,9 +243,8 @@ async function loadWorks() {
                     ${work.release_year
                         ? `<span class="pill">${escapeHtml(work.release_year)}</span>`
                         : ""}
-                    <span class="work-rating">${formatScore(
-                        work.average_score ?? work.source_rating,
-                    )}</span>
+                    <span class="work-rating">社区 ${formatScore(work.average_score)} / 5 · ${Number(work.rating_count || 0)} 人</span>
+                    <span class="muted">豆瓣 ${work.source_rating == null ? "暂无评分" : `${Number(work.source_rating).toFixed(1)} / 10`}</span>
                 </div>
                 <div class="tag-list">
                     ${(work.tags || []).map((tagName) =>
@@ -225,6 +258,7 @@ async function loadWorks() {
             </article>
         `).join("");
     } catch (error) {
+        if (!isCurrent()) return;
         container.innerHTML = "";
         showNotice(error.message, true);
     }
@@ -262,8 +296,8 @@ function renderDetail(work) {
                     <button class="button button-quiet like-button"
                             type="button"
                             data-review-id="${Number(review.id)}"
-                            data-liked="false">
-                        点赞
+                            data-liked="${Boolean(review.liked_by_me)}">
+                        ${review.liked_by_me ? "取消点赞" : "点赞"}
                     </button>
                 </div>
             </article>
@@ -285,13 +319,17 @@ function renderDetail(work) {
                 ? `<span class="pill">${escapeHtml(work.release_year)}</span>`
                 : ""}
             <span class="work-rating">
-                社区 ${formatScore(work.average_score)} · ${Number(work.rating_count || 0)} 人评分
+                社区 ${formatScore(work.average_score)} / 5 · ${Number(work.rating_count || 0)} 人评分
             </span>
-            ${work.source_rating
-                ? `<span class="muted">豆瓣 ${escapeHtml(work.source_rating)}（${Number(work.source_rating_count || 0)}）</span>`
+            ${work.source_rating != null
+                ? `<span class="muted">豆瓣 ${escapeHtml(work.source_rating)} / 10（${Number(work.source_rating_count || 0)} 人）</span>`
                 : ""}
         </div>
         <div class="tag-list">${tags || '<span class="muted">暂无标签</span>'}</div>
+        <section class="detail-section">
+            <h3>社区星级分布</h3>
+            <ul>${[5, 4, 3, 2, 1].map((score) => `<li>${score} 星：${Number(work[`score_${score}_count`] || 0)} 人</li>`).join("")}</ul>
+        </section>
         ${work.summary
             ? `<p>${escapeHtml(work.summary)}</p>`
             : ""}
@@ -379,10 +417,17 @@ function renderDetail(work) {
 }
 
 async function openWork(workId) {
+    const isCurrent = beginLoad("detail");
+    state.currentWorkId = workId;
+    $("#detailContent").innerHTML = '<p class="muted">正在加载作品详情…</p>';
+    $("#workDetail").classList.remove("hidden");
     try {
         const work = await api(`/works/${workId}`);
+        if (!isCurrent()) return;
         renderDetail(work);
     } catch (error) {
+        if (!isCurrent()) return;
+        $("#detailContent").innerHTML = '<p class="muted">作品详情加载失败，请重试。</p>';
         showNotice(error.message, true);
     }
 }
@@ -460,7 +505,6 @@ function bindDetailForms(workId) {
             });
             showNotice("作品已加入书单。");
             await loadLists();
-            await openWork(workId);
         } catch (error) {
             showNotice(error.message, true);
         }
@@ -628,40 +672,140 @@ $("#nextRecordPage").addEventListener("click", async () => {
 
 async function loadLists() {
     if (!state.token) return;
+    const isCurrent = beginLoad("lists");
     try {
-        state.lists = await api("/me/lists");
+        const lists = await api("/me/lists");
+        if (!isCurrent()) return;
+        state.lists = lists;
         const container = $("#listResults");
-        if (!state.lists.length) {
-            container.innerHTML = '<p class="muted">还没有书单，创建一份开始收藏吧。</p>';
-        } else {
-            container.innerHTML = state.lists.map((list) => `
-                <article class="list-card">
-                    <h3>${escapeHtml(list.name)}</h3>
-                    <p>${escapeHtml(list.description || "暂无描述")}</p>
-                    <p>${list.items.length} 部作品</p>
-                    ${list.items.map((item) => `
-                        <p>· ${escapeHtml(item.title)}
-                           ${item.recommendation
-                               ? `— ${escapeHtml(item.recommendation)}`
-                               : ""}
-                        </p>
-                    `).join("")}
-                </article>
-            `).join("");
-        }
+        container.innerHTML = renderLists(lists, true);
 
         if (state.currentWorkId) {
             await openWork(state.currentWorkId);
         }
     } catch (error) {
+        if (!isCurrent()) return;
         showNotice(error.message, true);
     }
 }
 
+function renderLists(lists, editable = false) {
+    if (!lists.length) return '<p class="muted">暂无书单。</p>';
+    return lists.map((list) => `
+        <article class="list-card">
+            <h3>${escapeHtml(list.name)}</h3>
+            <p>创建于 ${escapeHtml(new Date(list.created_at).toLocaleString())} · ${list.items.length} 部作品</p>
+            ${editable ? `
+                <form class="list-edit-form stack-form" data-list-id="${Number(list.id)}">
+                    <label><span>书单名称</span><input name="name" maxlength="100" required value="${escapeHtml(list.name)}"></label>
+                    <label><span>简介</span><textarea name="description" maxlength="1000">${escapeHtml(list.description || "")}</textarea></label>
+                    <button class="button button-secondary" type="submit">保存书单</button>
+                </form>
+                <button class="button button-quiet delete-list" type="button" data-list-id="${Number(list.id)}">删除书单</button>
+            ` : `<p>${escapeHtml(list.description || "暂无描述")}</p>`}
+            ${list.items.map((item) => `
+                <section class="detail-section">
+                    <button class="button button-quiet open-work" type="button" data-work-id="${Number(item.work_id)}">${escapeHtml(item.title)}</button>
+                    ${editable ? `
+                        <form class="list-item-form stack-form" data-list-id="${Number(list.id)}" data-work-id="${Number(item.work_id)}">
+                            <label><span>推荐语</span><textarea name="recommendation" maxlength="500">${escapeHtml(item.recommendation || "")}</textarea></label>
+                            <label><span>顺序（较小的在前）</span><input name="position" type="number" min="0" step="1" required value="${Number(item.position || 0)}"></label>
+                            <button class="button button-secondary" type="submit">保存条目</button>
+                        </form>
+                        <button class="button button-quiet remove-list-item" type="button" data-list-id="${Number(list.id)}" data-work-id="${Number(item.work_id)}">移除作品</button>
+                    ` : `<p>${escapeHtml(item.recommendation || "暂无推荐语")}</p>`}
+                </section>
+            `).join("")}
+        </article>
+    `).join("");
+}
+
+$("#listResults").addEventListener("submit", async (event) => {
+    const form = event.target.closest(".list-edit-form, .list-item-form");
+    if (!form) return;
+    event.preventDefault();
+    if (!requireLogin()) return;
+    const button = $("button[type='submit']", form);
+    if (button.disabled) return;
+    const values = new FormData(form);
+    const isItem = Boolean(form.dataset.workId);
+    const path = `/lists/${Number(form.dataset.listId)}` + (isItem ? `/items/${Number(form.dataset.workId)}` : "");
+    const body = isItem
+        ? { recommendation: values.get("recommendation") || null, position: Number(values.get("position")) }
+        : { name: String(values.get("name")).trim(), description: values.get("description") || null };
+    button.disabled = true;
+    try {
+        await api(path, { method: "PATCH", body: JSON.stringify(body) });
+        showNotice("书单已更新。");
+        await loadLists();
+    } catch (error) {
+        showNotice(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("#listResults").addEventListener("click", async (event) => {
+    const open = event.target.closest(".open-work");
+    if (open) { await openWork(Number(open.dataset.workId)); return; }
+    const button = event.target.closest(".delete-list, .remove-list-item");
+    if (!button || button.disabled || !requireLogin()) return;
+    if (!confirm(button.dataset.workId ? "确定从书单移除这部作品吗？" : "确定删除这份书单及其全部条目吗？")) return;
+    const path = `/lists/${Number(button.dataset.listId)}` + (button.dataset.workId ? `/items/${Number(button.dataset.workId)}` : "");
+    button.disabled = true;
+    try {
+        await api(path, { method: "DELETE" });
+        showNotice("已删除。");
+        await loadLists();
+    } catch (error) {
+        showNotice(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("#publicListsForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const isCurrent = beginLoad("publicLists");
+    try {
+        const lists = await api(`/users/${Number($("#publicUserId").value)}/lists`);
+        if (!isCurrent()) return;
+        $("#publicListResults").innerHTML = renderLists(lists);
+    } catch (error) {
+        if (!isCurrent()) return;
+        $("#publicListResults").innerHTML = "";
+        showNotice(error.message, true);
+    }
+});
+
+$("#publicListResults").addEventListener("click", (event) => {
+    const button = event.target.closest(".open-work");
+    if (button) openWork(Number(button.dataset.workId));
+});
+
+async function loadFollowers() {
+    if (!state.token || !state.user) return;
+    const isCurrent = beginLoad("followers");
+    try {
+        const people = await api(`/users/${Number(state.user.id)}/followers`);
+        if (!isCurrent()) return;
+        $("#followersResults").innerHTML = people.length ? people.map((person) => `
+            <article class="person-card"><h3>${escapeHtml(person.nickname)}</h3>
+            <p>@${escapeHtml(person.username)} · 用户 ID ${Number(person.id)}</p></article>
+        `).join("") : '<p class="muted">暂无粉丝。</p>';
+    } catch (error) {
+        if (isCurrent()) showNotice(error.message, true);
+    }
+}
+
+$("#refreshFollowers").addEventListener("click", loadFollowers);
+
 async function loadFollowing() {
     if (!state.token) return;
+    const isCurrent = beginLoad("following");
     try {
         const people = await api("/me/following");
+        if (!isCurrent()) return;
         const container = $("#followingResults");
         if (!people.length) {
             container.innerHTML = '<p class="muted">你还没有关注其他用户。</p>';
@@ -679,14 +823,17 @@ async function loadFollowing() {
             </article>
         `).join("");
     } catch (error) {
+        if (!isCurrent()) return;
         showNotice(error.message, true);
     }
 }
 
 async function loadFeed() {
     if (!state.token) return;
+    const isCurrent = beginLoad("feed");
     try {
         const feed = await api("/me/feed");
+        if (!isCurrent()) return;
         const container = $("#feedResults");
         if (!feed.items.length) {
             container.innerHTML = '<p class="muted">关注用户的评分和短评会显示在这里。</p>';
@@ -711,6 +858,7 @@ async function loadFeed() {
             `;
         }).join("");
     } catch (error) {
+        if (!isCurrent()) return;
         showNotice(error.message, true);
     }
 }
@@ -735,13 +883,14 @@ $("#authForm").addEventListener("submit", async (event) => {
         });
         state.token = result.access_token;
         state.user = result.user;
+        state.sessionVersion += 1;
         localStorage.setItem(STORAGE_TOKEN, state.token);
         localStorage.setItem(STORAGE_USER, JSON.stringify(state.user));
         $("#password").value = "";
         updateAuthView();
         showNotice(`欢迎，${state.user.nickname}。`);
         state.recordsOffset = 0;
-        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords()]);
+        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords(), loadFollowers(), loadWorks()]);
         if (state.currentWorkId) {
             await openWork(state.currentWorkId);
         }
@@ -751,12 +900,7 @@ $("#authForm").addEventListener("submit", async (event) => {
 });
 
 $("#logoutButton").addEventListener("click", () => {
-    state.token = null;
-    state.user = null;
-    state.lists = [];
-    localStorage.removeItem(STORAGE_TOKEN);
-    localStorage.removeItem(STORAGE_USER);
-    updateAuthView();
+    clearSession();
     showNotice("已退出登录。");
 });
 
@@ -802,6 +946,7 @@ $("#feedResults").addEventListener("click", (event) => {
 });
 
 $("#closeDetail").addEventListener("click", () => {
+    state.requests.detail = (state.requests.detail || 0) + 1;
     $("#workDetail").classList.add("hidden");
     state.currentWorkId = null;
 });
@@ -866,17 +1011,17 @@ async function initialize() {
 
     if (!state.token) return;
 
+    const version = state.sessionVersion;
     try {
-        state.user = await api("/auth/me");
+        const user = await api("/auth/me");
+        if (version !== state.sessionVersion) return;
+        state.user = user;
         localStorage.setItem(STORAGE_USER, JSON.stringify(state.user));
         updateAuthView();
-        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords()]);
+        await Promise.all([loadLists(), loadFollowing(), loadFeed(), loadRecords(), loadFollowers()]);
     } catch {
-        state.token = null;
-        state.user = null;
-        localStorage.removeItem(STORAGE_TOKEN);
-        localStorage.removeItem(STORAGE_USER);
-        updateAuthView();
+        if (version !== state.sessionVersion) return;
+        clearSession();
         showNotice("登录状态已失效，请重新登录。", true);
     }
 }

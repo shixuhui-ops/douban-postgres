@@ -193,6 +193,15 @@
                     <div id="listResults" class="stack-list"></div>
                 </section>
 
+                <section class="panel" aria-labelledby="publicListsHeading">
+                    <h2 id="publicListsHeading">查看用户书单</h2>
+                    <form id="publicListsForm" class="stack-form">
+                        <label><span>用户 ID</span><input id="publicUserId" type="number" min="1" step="1" required></label>
+                        <button class="button button-secondary" type="submit">查看公开书单</button>
+                    </form>
+                    <div id="publicListResults" class="stack-list"></div>
+                </section>
+
                 <section class="panel" aria-labelledby="socialHeading">
                     <div class="section-heading">
                         <div>
@@ -214,6 +223,9 @@
                         </button>
                     </form>
                     <div id="followingResults" class="stack-list"></div>
+                    <h3 class="subheading">我的粉丝</h3>
+                    <button id="refreshFollowers" class="button button-quiet" type="button">刷新粉丝</button>
+                    <div id="followersResults" class="stack-list"></div>
                     <h3 class="subheading">最近评分与短评</h3>
                     <div id="feedResults" class="stack-list"></div>
                 </section>

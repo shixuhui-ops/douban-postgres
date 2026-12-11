@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.api.deps import get_optional_current_user
 from app.schemas.work import WorkDetail, WorkReview, WorkSummary
 
 
@@ -150,6 +151,7 @@ def get_top_rated_works(
 @router.get("/{work_id}", response_model=WorkDetail)
 def get_work_detail(
     work_id: int,
+    current_user: dict | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ) -> WorkDetail:
     work = db.execute(
@@ -223,7 +225,11 @@ def get_work_detail(
                 user_rating.score AS user_score,
                 COALESCE(like_counts.likes_count, 0)::BIGINT AS likes_count,
                 (r.user_id IS NULL) AS is_source,
-                r.source_url
+                r.source_url,
+                EXISTS (
+                    SELECT 1 FROM review_likes AS own_like
+                    WHERE own_like.review_id = r.id AND own_like.user_id = :viewer_id
+                ) AS liked_by_me
             FROM reviews AS r
             LEFT JOIN users AS u ON u.id = r.user_id
             LEFT JOIN ratings AS user_rating
@@ -238,7 +244,7 @@ def get_work_detail(
             ORDER BY r.created_at DESC, r.id DESC
             """
         ),
-        {"work_id": work_id},
+        {"work_id": work_id, "viewer_id": current_user["id"] if current_user else None},
     ).mappings().all()
 
     result = dict(work)

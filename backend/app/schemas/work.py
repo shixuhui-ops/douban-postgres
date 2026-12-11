@@ -39,6 +39,7 @@ class WorkReview(BaseModel):
     likes_count: int
     is_source: bool
     source_url: str | None
+    liked_by_me: bool = False
 
 
 class WorkDetail(WorkSummary):

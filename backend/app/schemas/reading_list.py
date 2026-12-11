@@ -24,7 +24,7 @@ class ReadingListUpdate(BaseModel):
     @classmethod
     def name_must_not_be_blank(cls, value: str | None) -> str | None:
         if value is None:
-            return value
+            raise ValueError("list name cannot be null")
         value = value.strip()
         if not value:
             raise ValueError("list name must not be blank")
@@ -40,6 +40,13 @@ class ListItemCreate(BaseModel):
 class ListItemUpdate(BaseModel):
     recommendation: str | None = Field(default=None, max_length=500)
     position: int | None = Field(default=None, ge=0)
+
+    @field_validator("position")
+    @classmethod
+    def position_must_not_be_null(cls, value: int | None) -> int:
+        if value is None:
+            raise ValueError("position cannot be null")
+        return value
 
 
 class ListItemResponse(BaseModel):

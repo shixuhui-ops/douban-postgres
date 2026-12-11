@@ -13,6 +13,10 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Optional browser test tooling and transient failure screenshot
+node_modules/
+tests/artifacts/browser-failure.png
+
 # Editors and operating systems
 .vscode/
 .idea/

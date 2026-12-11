@@ -294,6 +294,8 @@ $env:PYTHONPATH = (Resolve-Path .\backend).Path
 
 网页“我的记录”可分页查看个人状态、评分和短评，并修改或删除这些记录；创建的片单与条目见“我的书单”。评分列表按更新时间排序，短评列表按创建时间排序，两者均支持 `limit`（1–100）、`offset`（非负）。查询身份取自 JWT。
 
+网页同时提供片单名称/简介编辑、片单删除、条目推荐语/排序修改及移除，按用户 ID 查询其他用户公开片单，以及自己的粉丝列表。作品详情显示 1–5 星人数；列表与详情分别标注社区 `/5` 和豆瓣 `/10`。详情带登录令牌时返回当前用户的 `liked_by_me`，重新打开后可直接取消原有点赞。
+
 
 
 ### 片单
@@ -378,7 +380,9 @@ Authorization: Bearer <access_token>
 
 - 数据库设计：`docs/database-design.md`
 
-- AI 使用日志：`docs/ai-usage-log.md`
+- AI 使用日志：[工具、真实提示词、产出与分工](docs/ai-usage-log.md)
+
+- AI 对话证据：[原文节选、出处行号与原件指纹](docs/ai-conversation-evidence.md)（2026-12-11 依据本人补充的早期对话整理，非完整对话）
 
 - 手工测试记录：`tests/manual-test-cases.md`
 
@@ -392,11 +396,22 @@ Authorization: Bearer <access_token>
 
 ```powershell
 $env:DEBUG = 'false'
-& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider .\tests\test_personal_records.py
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider .\tests\test_personal_records.py .\tests\test_community_acceptance.py
 node .\tests\frontend-regression.cjs
 ```
 
-第一条命令执行 32 项 PostgreSQL/API 测试。数据库账户须能创建 schema；测试在随机命名的独立 schema 中执行并自动回滚，不保留测试业务数据。第二条命令需要 Node.js，使用模拟 DOM 验证前端事件、个人记录管理和登录退出行为，不等同于真实浏览器验收。
+第一条命令执行 47 项 PostgreSQL/API 和解析器测试，新增片单 PATCH 空值/重名、完整所有权检查、点赞状态恢复、关注/粉丝/双类型动态、搜索/多作品榜单及两种导演属性解析。数据库账户须能创建 schema；数据库测试在随机命名的独立 schema 中执行并自动回滚，不保留测试业务数据。第二条命令需要 Node.js，使用模拟 DOM 验证前端事件、个人记录管理和登录退出行为。
+
+真实 Chromium 验收另使用 Playwright。已有可用安装时可以直接传入模块路径；首次配置可执行以下命令（仅测试工具依赖，服务运行不需要）：
+
+```powershell
+npm install --no-save --package-lock=false playwright-core@1.64.1
+npx playwright-core install chromium
+& .\.venv\Scripts\python.exe -B .\scripts\run_browser_acceptance.py
+# 使用已有安装：追加 --playwright-module '实际路径\node_modules\playwright-core'
+```
+
+该脚本在临时 schema 中启动随机端口服务，使用虚构账号完成桌面/手机尺寸验收并保存 `tests/artifacts/community-desktop.png`、`community-mobile.png`，结束后删除本次 schema。它覆盖评分尺度、星级分布、刷新后取消点赞、两部作品的片单完整管理、公开片单、粉丝/动态及跨会话延迟响应。具体断言和限制见 [验收记录](tests/manual-test-cases.md)。
 
 需求核查：`docs/requirements-checklist.md`。
 
@@ -409,6 +424,8 @@ node .\tests\frontend-regression.cjs
 ```
 
 脚本使用本地 Markdown 和打印样式生成同名 PDF，网页程序本身不依赖这两个报告工具。
+
+最新验收版 PDF 位于 [reports/2026autumn_ECNU_PJ2_10245501467_师旭辉.pdf](reports/2026autumn_ECNU_PJ2_10245501467_师旭辉.pdf)，保持作业规定的文件名，仅保留这一份最终 PDF。
 
 
 
